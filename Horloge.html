@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Horloge en temps réel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg1:#0f2027;  /* gradient */
+      --bg2:#203a43;
+      --bg3:#2c5364;
+      --accent:#8ef6ff;
+      --accent-2:#ffd166;
+      --glass: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.22);
+      --shadow: rgba(0,0,0,0.45);
+      --text:#f7fbff;
+      --muted:#bcd0db;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 20% 20%, #1a3a46 0%, transparent 60%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2) 40%, var(--bg3));
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+
+    .card{
+      width:min(560px, 92vw);
+      padding:28px;
+      border-radius:22px;
+      background:linear-gradient(160deg, var(--glass), rgba(255,255,255,0.04));
+      border:1px solid var(--border);
+      box-shadow: 0 20px 60px var(--shadow), inset 0 0 40px rgba(255,255,255,0.03);
+      backdrop-filter: blur(14px);
+      text-align:center;
+      position:relative;
+    }
+
+    .halo{
+      position:absolute; inset:-2px;
+      background: radial-gradient(300px 140px at 70% 0%, rgba(142,246,255,0.18), transparent 55%),
+                  radial-gradient(220px 120px at 10% 90%, rgba(255,209,102,0.18), transparent 55%);
+      filter: blur(10px);
+      z-index:-1; border-radius:inherit;
+    }
+
+    h1{
+      margin:0 0 8px;
+      font-size: clamp(20px, 2.4vw, 28px);
+      font-weight:700;
+      letter-spacing: .5px;
+    }
+    .sub{
+      margin:0 0 22px;
+      color:var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .time-input{
+      width:100%;
+      font: 700 clamp(40px, 8vw, 68px) / 1 "Inter", system-ui, sans-serif;
+      color:var(--accent);
+      text-align:center;
+      padding: 14px 18px;
+      border-radius:18px;
+      border:1px solid var(--border);
+      background:rgba(0,0,0,0.22);
+      outline:none;
+      box-shadow: inset 0 0 0 1px rgba(142,246,255,0.08),
+                  0 10px 30px rgba(0,0,0,0.25);
+      letter-spacing: .03em;
+    }
+    .time-input:focus{
+      box-shadow: 0 0 0 3px rgba(142,246,255,0.25), inset 0 0 0 1px rgba(142,246,255,0.18);
+    }
+
+    .date-line{
+      margin:10px 0 20px;
+      color:var(--muted);
+      font-size: clamp(14px, 1.6vw, 16px);
+      letter-spacing:.3px;
+    }
+
+    .controls{
+      display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+    }
+    .btn, .switch{
+      display:inline-flex; align-items:center; gap:10px;
+      padding:10px 14px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color:var(--text);
+      cursor:pointer;
+      user-select:none;
+      transition: transform .06s ease, border-color .2s ease, background .2s ease;
+    }
+    .btn:hover, .switch:hover{ transform: translateY(-1px); }
+    .btn:active, .switch:active{ transform: translateY(0); }
+
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(142,246,255,0.25), rgba(142,246,255,0.08));
+      border-color: rgba(142,246,255,0.45);
+      color:#001b22;
+      font-weight:700;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.25);
+    }
+
+    .toggle{
+      width:42px; height:24px; border-radius:999px;
+      background: rgba(255,255,255,0.18);
+      position:relative; border:1px solid var(--border);
+    }
+    .knob{
+      position:absolute; top:2px; left:2px;
+      width:20px; height:20px; border-radius:50%;
+      background:#fff; box-shadow:0 2px 6px rgba(0,0,0,0.35);
+      transition:left .2s ease;
+    }
+    .switch[data-on="true"] .toggle{ background: rgba(255,209,102,0.45); border-color: rgba(255,209,102,0.6); }
+    .switch[data-on="true"] .knob{ left:20px; }
+
+    .tz{
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      opacity:.9;
+    }
+
+    /* Small nicety: monospace tabular figures for perfect alignment */
+    .time-input, .date-line { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <main class="card" role="group" aria-label="Horloge en temps réel">
+    <div class="halo" aria-hidden="true"></div>
+
+    <h1>Horloge en temps réel</h1>
+    <p class="sub">Mise à jour chaque seconde • Format 12 h / 24 h • Copie rapide</p>
+
+    <input id="timeField" class="time-input" type="text" inputmode="none" aria-live="polite" aria-label="Heure actuelle"
+           readonly value="--:--:--" />
+
+    <div id="dateLine" class="date-line">—</div>
+
+    <div class="controls">
+      <button class="btn primary" id="copyBtn" type="button">Copier l’heure</button>
+
+      <button class="btn" id="pauseBtn" type="button" aria-pressed="false">Pause</button>
+
+      <div id="fmtSwitch" class="switch" role="switch" aria-checked="false" data-on="false" tabindex="0">
+        <span>24 h</span>
+        <div class="toggle" aria-hidden="true"><div class="knob"></div></div>
+        <span>12 h</span>
+      </div>
+    </div>
+
+    <div class="tz" id="tzInfo"></div>
+  </main>
+
+  <script>
+    (() => {
+      const timeField = document.getElementById('timeField');
+      const dateLine  = document.getElementById('dateLine');
+      const copyBtn   = document.getElementById('copyBtn');
+      const pauseBtn  = document.getElementById('pauseBtn');
+      const fmtSwitch = document.getElementById('fmtSwitch');
+      const tzInfo    = document.getElementById('tzInfo');
+
+      let hour12 = false;      // false = 24h, true = 12h
+      let paused = false;
+      let timer  = null;
+
+      // Show timezone info
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+        tzInfo.textContent = `Fuseau horaire : ${tz}`;
+      } catch {
+        tzInfo.textContent = `Fuseau horaire : Local`;
+      }
+
+      function pad(n){ return String(n).padStart(2,'0'); }
+
+      function formatTime(d, use12h){
+        // Use locale “fr-FR” with hourCycle depending on toggle
+        return d.toLocaleTimeString('fr-FR', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: use12h
+        });
+      }
+
+      function formatDate(d){
+        // ex: vendredi 5 septembre 2025
+        return d.toLocaleDateString('fr-FR', {
+          weekday:'long', year:'numeric', month:'long', day:'numeric'
+        });
+      }
+
+      function tick(){
+        if (paused) return;
+        const now = new Date();
+        timeField.value = formatTime(now, hour12);
+        dateLine.textContent = formatDate(now);
+      }
+
+      function start(){
+        if (timer) clearInterval(timer);
+        tick();
+        timer = setInterval(tick, 1000);
+      }
+
+      // Copy to clipboard
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(timeField.value);
+          copyBtn.textContent = 'Copié ✔';
+          setTimeout(()=> copyBtn.textContent = 'Copier l’heure', 1200);
+        } catch {
+          // Fallback: select text for manual copy
+          timeField.focus(); timeField.select();
+        }
+      });
+
+      // Pause/Resume
+      pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.setAttribute('aria-pressed', String(paused));
+        pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
+        if (!paused) tick();
+      });
+
+      // Toggle 12h/24h (click or keyboard)
+      function toggleFormat(){
+        hour12 = !hour12;
+        fmtSwitch.dataset.on = String(hour12);
+        fmtSwitch.setAttribute('aria-checked', String(hour12));
+        tick();
+      }
+      fmtSwitch.addEventListener('click', toggleFormat);
+      fmtSwitch.addEventListener('keydown', (e)=>{
+        if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); toggleFormat(); }
+      });
+
+      // Kick off
+      start();
+    })();
+  </script>
+</body>
+</html>

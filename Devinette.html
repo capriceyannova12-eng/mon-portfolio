@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Jeu de Devinette</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #2c3e50, #34495e);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      text-align: center;
+      background: rgba(255,255,255,0.1);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      width: 400px;
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 20px;
+      color: #f1c40f;
+      text-shadow: 1px 1px 3px #000;
+    }
+
+    input {
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      width: 100px;
+      text-align: center;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      cursor: pointer;
+      background: #f39c12;
+      color: #fff;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #d35400;
+    }
+
+    .message {
+      margin-top: 20px;
+      font-size: 1.2rem;
+      min-height: 30px;
+    }
+
+    .tentatives {
+      margin-top: 10px;
+      font-size: 1rem;
+      color: #bdc3c7;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: scale(0.9);}
+      to {opacity: 1; transform: scale(1);}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎯 Devine le nombre !</h1>
+    <p>Je pense à un nombre entre <b>1 et 100</b>.<br>Tu as <b>10 tentatives</b> !</p>
+
+    <input type="number" id="guess" placeholder="Ton choix" min="1" max="100">
+    <br>
+    <button onclick="checkGuess()">Valider</button>
+    <button id="restartBtn" style="display:none;" onclick="restartGame()">Recommencer</button>
+
+    <div class="message" id="message"></div>
+    <div class="tentatives" id="tentatives"></div>
+  </div>
+
+  <script>
+    let secretNumber, attemptsLeft;
+
+    function startGame() {
+      secretNumber = Math.floor(Math.random() * 100) + 1;
+      attemptsLeft = 10;
+      document.getElementById("message").textContent = "";
+      document.getElementById("tentatives").textContent = "Tentatives restantes : " + attemptsLeft;
+      document.getElementById("restartBtn").style.display = "none";
+      document.getElementById("guess").disabled = false;
+    }
+
+    function checkGuess() {
+      const guess = Number(document.getElementById("guess").value);
+      const message = document.getElementById("message");
+      attemptsLeft--;
+
+      if (!guess || guess < 1 || guess > 100) {
+        message.textContent = "⚠️ Choisis un nombre valide entre 1 et 100.";
+      } 
+      else if (guess === secretNumber) {
+        message.textContent = "🎉 Bravo ! Tu as trouvé le nombre " + secretNumber + " !";
+        endGame();
+      } 
+      else if (guess > secretNumber) {
+        message.textContent = "⬇️ Trop grand ! Essaie encore.";
+      } 
+      else {
+        message.textContent = "⬆️ Trop petit ! Essaie encore.";
+      }
+
+      if (attemptsLeft > 0 && guess !== secretNumber) {
+        document.getElementById("tentatives").textContent = "Tentatives restantes : " + attemptsLeft;
+      }
+
+      if (attemptsLeft === 0 && guess !== secretNumber) {
+        message.textContent = "❌ Tu as perdu... Le nombre était " + secretNumber + ".";
+        endGame();
+      }
+
+      document.getElementById("guess").value = "";
+    }
+
+    function endGame() {
+      document.getElementById("guess").disabled = true;
+      document.getElementById("restartBtn").style.display = "inline-block";
+      document.getElementById("tentatives").textContent = "";
+    }
+
+    function restartGame() {
+      startGame();
+    }
+
+    // Lancer le jeu au début
+    startGame();
+  </script>
+</body>
+</html>
